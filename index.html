@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Julian Calendar Calculator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #141e30, #243b55);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .container {
+            background: white;
+            color: #222;
+            width: 100%;
+            max-width: 480px;
+            padding: 35px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #243b55;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #243b55;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #141e30;
+        }
+
+        .result {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #eef4fa;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .result h2 {
+            color: #243b55;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .steps {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            line-height: 1.8;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            color: #d93025;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .formula {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            color: #888;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Julian Calendar Calculator</h1>
+
+    <p class="subtitle">
+        Find the day of the week using Zeller's Congruence
+    </p>
+
+    <label for="day">Day</label>
+    <input type="number" id="day" placeholder="Enter day (1-31)" min="1">
+
+    <label for="month">Month</label>
+    <input type="number" id="month" placeholder="Enter month (1-12)" min="1" max="12">
+
+    <label for="year">Year</label>
+    <input type="number" id="year" placeholder="Enter year">
+
+    <button onclick="calculateDay()">
+        Calculate Day
+    </button>
+
+    <p class="error" id="error"></p>
+
+    <div class="result" id="result">
+        <p>The day of the week is:</p>
+        <h2 id="weekday"></h2>
+        <p id="dateDisplay"></p>
+    </div>
+
+    <div class="steps" id="steps" style="display:none;"></div>
+
+    <div class="formula">
+        <strong>Julian Zeller's Congruence</strong>
+        <p>
+            h = (d + floor(13(m+1)/5) + K
+            + floor(K/4) + 5 - 2J) mod 7
+        </p>
+        <p>
+            h = 0 Saturday<br>
+            h = 1 Sunday<br>
+            h = 2 Monday<br>
+            h = 3 Tuesday<br>
+            h = 4 Wednesday<br>
+            h = 5 Thursday<br>
+            h = 6 Friday
+        </p>
+    </div>
+
+    <div class="footer">
+        Julian Calendar | Zeller's Congruence
+    </div>
+
+</div>
+
+<script>
+
+function calculateDay() {
+
+    let d = parseInt(document.getElementById("day").value);
+    let m = parseInt(document.getElementById("month").value);
+    let y = parseInt(document.getElementById("year").value);
+
+    let error = document.getElementById("error");
+    let result = document.getElementById("result");
+    let steps = document.getElementById("steps");
+
+    error.textContent = "";
+    result.style.display = "none";
+    steps.style.display = "none";
+
+    // Validate input
+    if (
+        !Number.isInteger(d) ||
+        !Number.isInteger(m) ||
+        !Number.isInteger(y) ||
+        m < 1 || m > 12 ||
+        y < 1
+    ) {
+        error.textContent = "Please enter a valid date.";
+        return;
+    }
+
+    // Julian leap year rule
+    let leapYear = (y % 4 === 0);
+
+    let monthDays = [
+        31,
+        leapYear ? 29 : 28,
+        31, 30, 31, 30,
+        31, 31, 30, 31, 30, 31
+    ];
+
+    if (d < 1 || d > monthDays[m - 1]) {
+        error.textContent = "Invalid day for the selected month.";
+        return;
+    }
+
+    // Zeller's Congruence for Julian Calendar
+    let originalMonth = m;
+    let originalYear = y;
+
+    if (m <= 2) {
+        m += 12;
+        y -= 1;
+    }
+
+    let K = y % 100;
+    let J = Math.floor(y / 100);
+
+    let term1 = d;
+    let term2 = Math.floor(13 * (m + 1) / 5);
+    let term3 = K;
+    let term4 = Math.floor(K / 4);
+    let term5 = 5;
+    let term6 = -2 * J;
+
+    let calculation =
+        term1 + term2 + term3 + term4 + term5 + term6;
+
+    let h = ((calculation % 7) + 7) % 7;
+
+    let weekdays = [
+        "Saturday",
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday"
+    ];
+
+    let weekday = weekdays[h];
+
+    // Display result
+    document.getElementById("weekday").textContent = weekday;
+
+    document.getElementById("dateDisplay").textContent =
+        originalMonth + "/" + d + "/" + originalYear +
+        " (Julian Calendar)";
+
+    result.style.display = "block";
+
+    // Show calculation steps
+    steps.innerHTML = `
+        <strong>Calculation Steps:</strong><br><br>
+
+        Original Date: ${d}/${originalMonth}/${originalYear}<br>
+
+        Adjusted Month (m): ${m}<br>
+
+        Adjusted Year: ${y}<br>
+
+        K = Year mod 100 = ${K}<br>
+
+        J = floor(Year / 100) = ${J}<br><br>
+
+        <strong>Substitute into the formula:</strong><br>
+
+        h = ${d} + floor(13(${m}+1)/5)
+        + ${K} + floor(${K}/4) + 5 - 2(${J})<br><br>
+
+        h = ${term1} + ${term2} + ${term3}
+        + ${term4} + 5 + (${term6})<br><br>
+
+        h = ${calculation}<br>
+
+        h = ${h} mod 7<br><br>
+
+        <strong>Final Answer: ${weekday}</strong>
+    `;
+
+    steps.style.display = "block";
+}
+
+</script>
+
+</body>
+</html>
